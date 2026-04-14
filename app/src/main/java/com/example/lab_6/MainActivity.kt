@@ -111,7 +111,6 @@ fun App(
             arguments = listOf(navArgument("id") { type = NavType.IntType })
         ) { backStackEntry ->
             MainScaffold(navController, isDarkTheme, onToggleTheme) {
-//                DetailScreen( 0)
                 DetailScreen(backStackEntry.arguments?.getInt("id") ?: 0)
             }
         }
@@ -138,6 +137,7 @@ fun MainScaffold(
         }
     }
 }
+
 @Composable
 fun OnboardingScreen(navController: NavHostController, userName: String) {
     val isNameEntered = userName
@@ -309,15 +309,33 @@ fun BottomBar(navController: NavHostController) {
 @Composable
 fun ListTab(
     viewModel: OrdersViewModel = viewModel(),
+    settingsViewModel: SettingsViewModel = viewModel(),
     onItemClick: (Int) -> Unit
 ) {
     val orders by viewModel.orders.collectAsStateWithLifecycle()
     val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
 
+    val sortMode by settingsViewModel.sortMode.collectAsStateWithLifecycle()
+
+    LaunchedEffect(sortMode) {
+        viewModel.setFilter(sortMode)
+    }
+
     Column {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-            listOf("Всі", "Активне", "Готове").forEach {
-                AssistChip(onClick = { viewModel.setFilter(it) }, label = { Text(it) })
+            listOf("Всі", "Активне", "Готове").forEach { mode ->
+                AssistChip(
+                    onClick = {
+                        settingsViewModel.setSortMode(mode)
+                    },
+                    label = { Text(mode) },
+                    colors = AssistChipDefaults.assistChipColors(
+                        containerColor = if (mode == sortMode)
+                            MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
+                        else
+                            MaterialTheme.colorScheme.surface
+                    )
+                )
             }
         }
 
@@ -424,7 +442,7 @@ fun DetailScreen(orderId: Int) {
 
 @Composable
 fun ProfileTab(
-    viewModel: SettingsViewModel  = viewModel()
+    viewModel: SettingsViewModel = viewModel()
 ) {
     val name by viewModel.userName.collectAsStateWithLifecycle()
     val sortMode by viewModel.sortMode.collectAsStateWithLifecycle()
