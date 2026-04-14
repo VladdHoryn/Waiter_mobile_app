@@ -1,5 +1,6 @@
 package com.example.lab_6
 
+import android.app.Application
 import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -34,6 +35,7 @@ import com.example.lab_6.ViewModel.ProfileViewModel.ProfileViewModel
 import com.example.lab_6.ui.theme.Lab_6Theme
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.TextFieldValue
 
@@ -68,10 +70,10 @@ fun App(
     val vm: SettingsViewModel = viewModel()
     val userName by vm.userName.collectAsStateWithLifecycle()
 
-    val startDestination = if (userName.isEmpty()) "onboarding" else "list"
+//    val startDestination = if (userName.isEmpty()) "onboarding" else "list"
     NavHost(
         navController = navController,
-        startDestination = startDestination
+        startDestination = "onboarding"
     ) {
 
         // ONBOARDING
@@ -80,7 +82,7 @@ fun App(
         }
 
         composable("enter_name") {
-            EnterNameScreen(navController, userName)
+            EnterNameScreen(navController, vm)
         }
 
         // MAIN SCREENS
@@ -102,7 +104,7 @@ fun App(
 
         composable("profile") {
             MainScaffold(navController, isDarkTheme, onToggleTheme) {
-                ProfileTab()
+                ProfileTab(vm)
             }
         }
 
@@ -140,11 +142,14 @@ fun MainScaffold(
 
 @Composable
 fun OnboardingScreen(navController: NavHostController, userName: String) {
-    val isNameEntered = userName
+    val isNameEntered = userName.isNotEmpty()
     var greeting by remember { mutableStateOf("Розпочати") }
 
     LaunchedEffect(userName) {
-        greeting = if (!isNameEntered.isEmpty()) "Привіт, ${userName}! Розпочати" else "Розпочати"
+        val greeting = if (userName.isNotEmpty())
+            "Привіт, $userName! Розпочати"
+        else
+            "Розпочати"
     }
 
     Column(
@@ -172,7 +177,7 @@ fun OnboardingScreen(navController: NavHostController, userName: String) {
                     popUpTo("onboarding") { inclusive = true }
                 }
             },
-            enabled = !isNameEntered.isEmpty()
+            enabled = !isNameEntered
         ) {
             Text(greeting)
         }
@@ -180,8 +185,8 @@ fun OnboardingScreen(navController: NavHostController, userName: String) {
 }
 
 @Composable
-fun EnterNameScreen(navController: NavHostController, userName: String) {
-    val vm: SettingsViewModel = viewModel()
+fun EnterNameScreen(navController: NavHostController, vm: SettingsViewModel) {
+//    val vm: SettingsViewModel = viewModel()
     var nameInput by remember { mutableStateOf(TextFieldValue("")) }
 
     Column(
@@ -405,7 +410,12 @@ fun GridTab(
 
 @Composable
 fun DetailScreen(orderId: Int) {
-    val vm: OrderDetailViewModel = viewModel(factory = OrderDetailViewModelFactory(orderId))
+    val context = LocalContext.current.applicationContext as Application
+
+    val vm: OrderDetailViewModel = viewModel(
+        factory = OrderDetailViewModelFactory(context, orderId)
+    )
+
     val state by vm.state.collectAsStateWithLifecycle()
 
     Box(Modifier.fillMaxSize(), Alignment.Center) {
@@ -453,7 +463,7 @@ fun ProfileTab(
         Spacer(Modifier.height(12.dp))
         OutlinedTextField(
             value = name,
-            onValueChange = { viewModel.userName },
+            onValueChange = { viewModel.saveName(it) },
             label = { Text("Ім'я") },
             modifier = Modifier.fillMaxWidth()
         )

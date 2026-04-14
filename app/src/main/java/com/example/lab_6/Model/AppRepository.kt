@@ -1,28 +1,89 @@
 package com.example.lab_6.Model
 
-data class OrderItem(
-    val id: Int,
+import androidx.room.Entity
+import androidx.room.PrimaryKey
+import android.content.Context
+import androidx.room.Database
+import androidx.room.Room
+import androidx.room.RoomDatabase
+import androidx.sqlite.db.SupportSQLiteDatabase
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.launch
+
+@Entity(tableName = "orders")
+data class OrderEntity(
+    @PrimaryKey(autoGenerate = true)
+    val id: Int = 0,
     val tableNumber: Int,
     val dishName: String,
-    val status: String // "Активне", "Готове"
+    val status: String
 )
 
-class AppRepository {
+class AppRepository(private val dao: OrderDao) {
 
-    private val orders = List(20) {
-        OrderItem(
-            id = it,
-            tableNumber = (1..10).random(),
-            dishName = "Страва $it",
-            status = if (it % 2 == 0) "Активне" else "Готове"
-        )
+    val orders: Flow<List<OrderEntity>> = dao.getAllOrders()
+
+    fun getOrderById(id: Int): Flow<OrderEntity?> {
+        return dao.getOrderById(id)
     }
 
-    fun getOrders(): List<OrderItem> = orders
+    suspend fun insert(order: OrderEntity) {
+        dao.insert(order)
+    }
 
-    fun getOrderById(id: Int): OrderItem? =
-        orders.find { it.id == id }
+    suspend fun delete(order: OrderEntity) {
+        dao.delete(order)
+    }
+}
 
-    fun getStatuses(): List<String> =
-        listOf("Всі", "Активне", "Готове")
+@Database(entities = [OrderEntity::class], version = 1)
+abstract class AppDatabase : RoomDatabase() {
+
+    abstract fun orderDao(): OrderDao
+
+    companion object {
+        @Volatile
+        private var INSTANCE: AppDatabase? = null
+
+        fun getDatabase(context: Context): AppDatabase {
+            return INSTANCE ?: synchronized(this) {
+                val instance = Room.databaseBuilder(
+                    context.applicationContext,
+                    AppDatabase::class.java,
+                    "orders_db"
+                )
+                    .addCallback(object : RoomDatabase.Callback() {
+                        override fun onCreate(db: SupportSQLiteDatabase) {
+                            super.onCreate(db)
+
+                            CoroutineScope(Dispatchers.IO).launch {
+                                INSTANCE?.orderDao()?.let { dao ->
+                                    prepopulate(dao)
+                                }
+                            }
+                        }
+                    })
+                    .build()
+
+                INSTANCE = instance
+                instance
+            }
+        }
+
+        private suspend fun prepopulate(dao: OrderDao) {
+            val initialData = listOf(
+                OrderEntity(tableNumber = 1, dishName = "Борщ", status = "Активне"),
+                OrderEntity(tableNumber = 2, dishName = "Піца", status = "Готове"),
+                OrderEntity(tableNumber = 3, dishName = "Суші", status = "Активне"),
+                OrderEntity(tableNumber = 4, dishName = "Паста", status = "Готове"),
+                OrderEntity(tableNumber = 5, dishName = "Салат", status = "Активне")
+            )
+
+            if (dao.count() == 0) {
+                dao.insertAll(initialData)
+            }
+        }
+    }
 }

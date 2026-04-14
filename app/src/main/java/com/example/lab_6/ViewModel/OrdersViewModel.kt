@@ -1,49 +1,68 @@
 package com.example.lab_6.ViewModel
 
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.lab_6.Model.AppDatabase
 import com.example.lab_6.Model.AppRepository
-import com.example.lab_6.Model.OrderItem
+import com.example.lab_6.Model.OrderEntity
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 class OrdersViewModel(
-    private val repository: AppRepository = AppRepository()
-) : ViewModel() {
+    application: Application
+) : AndroidViewModel(application) {
 
-    private val _isLoading = MutableStateFlow(true)
-    val isLoading: StateFlow<Boolean> = _isLoading
-
-    private val _orders = MutableStateFlow<List<OrderItem>>(emptyList())
-    val orders: StateFlow<List<OrderItem>> = _orders
+    private val repository: AppRepository
 
     private val _filter = MutableStateFlow("Всі")
 
-    init {
-        loadOrders()
-    }
+    val isLoading = MutableStateFlow(true)
 
-    private fun loadOrders() {
-        viewModelScope.launch {
-            delay(1000)
-            _orders.value = repository.getOrders()
-            _isLoading.value = false
-        }
+    val orders: StateFlow<List<OrderEntity>>
+
+    init {
+        val dao = AppDatabase.getDatabase(application).orderDao()
+        repository = AppRepository(dao)
+
+        orders = combine(
+            repository.orders,
+            _filter
+        ) { list, filter ->
+            isLoading.value = false
+
+            when (filter) {
+                "Активне" -> list.filter { it.status == "Активне" }
+                "Готове" -> list.filter { it.status == "Готове" }
+                else -> list
+            }
+        }.stateIn(
+            viewModelScope,
+            SharingStarted.Eagerly,
+            emptyList()
+        )
     }
 
     fun setFilter(status: String) {
         _filter.value = status
-        applyFilter()
     }
 
-    private fun applyFilter() {
-        val all = repository.getOrders()
-        _orders.value = if (_filter.value == "Всі") {
-            all
-        } else {
-            all.filter { it.status == _filter.value }
+    // 🔥 Додатково (для тесту / UI)
+    fun addOrder(order: OrderEntity) {
+        viewModelScope.launch {
+            repository.insert(order)
+        }
+    }
+
+    fun deleteOrder(order: OrderEntity) {
+        viewModelScope.launch {
+            repository.delete(order)
         }
     }
 }
