@@ -22,7 +22,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -45,12 +44,13 @@ class MainActivity : ComponentActivity() {
 
         enableEdgeToEdge()
         setContent {
-            var isDarkTheme by remember { mutableStateOf(false) }
+            val vm: SettingsViewModel = viewModel()
+            val isDarkTheme by vm.darkMode.collectAsStateWithLifecycle()
 
             Lab_6Theme(darkTheme = isDarkTheme) {
                 App(
                     isDarkTheme = isDarkTheme,
-                    onToggleTheme = { isDarkTheme = !isDarkTheme }
+                    onToggleTheme = { vm.setDarkMode(!isDarkTheme) }
                 )
             }
         }
@@ -63,10 +63,15 @@ fun App(
     onToggleTheme: () -> Unit
 ) {
     val navController = rememberNavController()
-    val userName = remember { mutableStateOf("") }
+//    val userName = remember { mutableStateOf("") }
+
+    val vm: SettingsViewModel = viewModel()
+    val userName by vm.userName.collectAsStateWithLifecycle()
+
+    val startDestination = if (userName.isEmpty()) "onboarding" else "list"
     NavHost(
         navController = navController,
-        startDestination = "onboarding"
+        startDestination = startDestination
     ) {
 
         // ONBOARDING
@@ -134,12 +139,12 @@ fun MainScaffold(
     }
 }
 @Composable
-fun OnboardingScreen(navController: NavHostController, userName: MutableState<String>) {
-    val isNameEntered = userName.value.isNotEmpty()
+fun OnboardingScreen(navController: NavHostController, userName: String) {
+    val isNameEntered = userName
     var greeting by remember { mutableStateOf("Розпочати") }
 
-    LaunchedEffect(userName.value) {
-        greeting = if (isNameEntered) "Привіт, ${userName.value}! Розпочати" else "Розпочати"
+    LaunchedEffect(userName) {
+        greeting = if (!isNameEntered.isEmpty()) "Привіт, ${userName}! Розпочати" else "Розпочати"
     }
 
     Column(
@@ -167,7 +172,7 @@ fun OnboardingScreen(navController: NavHostController, userName: MutableState<St
                     popUpTo("onboarding") { inclusive = true }
                 }
             },
-            enabled = isNameEntered
+            enabled = !isNameEntered.isEmpty()
         ) {
             Text(greeting)
         }
@@ -175,7 +180,8 @@ fun OnboardingScreen(navController: NavHostController, userName: MutableState<St
 }
 
 @Composable
-fun EnterNameScreen(navController: NavHostController, userName: MutableState<String>) {
+fun EnterNameScreen(navController: NavHostController, userName: String) {
+    val vm: SettingsViewModel = viewModel()
     var nameInput by remember { mutableStateOf(TextFieldValue("")) }
 
     Column(
@@ -195,8 +201,11 @@ fun EnterNameScreen(navController: NavHostController, userName: MutableState<Str
         )
         Spacer(Modifier.height(16.dp))
         Button(onClick = {
-            userName.value = nameInput.text
-            navController.popBackStack()
+            vm.saveName(nameInput.text)
+
+            navController.navigate("list") {
+                popUpTo("onboarding") { inclusive = true }
+            }
         }, enabled = nameInput.text.isNotEmpty()) {
             Text("Зберегти")
         }
@@ -415,19 +424,44 @@ fun DetailScreen(orderId: Int) {
 
 @Composable
 fun ProfileTab(
-    viewModel: ProfileViewModel = viewModel()
+    viewModel: SettingsViewModel  = viewModel()
 ) {
-    val name by viewModel.name.collectAsStateWithLifecycle()
+    val name by viewModel.userName.collectAsStateWithLifecycle()
+    val sortMode by viewModel.sortMode.collectAsStateWithLifecycle()
+    val darkMode by viewModel.darkMode.collectAsStateWithLifecycle()
 
     Column(Modifier.padding(16.dp)) {
         Text("Профіль", style = MaterialTheme.typography.headlineSmall)
         Spacer(Modifier.height(12.dp))
         OutlinedTextField(
             value = name,
-            onValueChange = { viewModel.setName(it) },
+            onValueChange = { viewModel.userName },
             label = { Text("Ім'я") },
             modifier = Modifier.fillMaxWidth()
         )
+        Spacer(Modifier.height(16.dp))
+
+        // СОРТУВАННЯ
+        Text("Фільтр за замовчуванням")
+        Row {
+            listOf("Всі", "Активне", "Готове").forEach {
+                AssistChip(
+                    onClick = { viewModel.setSortMode(it) },
+                    label = { Text(it) }
+                )
+            }
+        }
+
+        Spacer(Modifier.height(16.dp))
+
+        // ТЕМНА ТЕМА
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Темна тема")
+            Switch(
+                checked = darkMode,
+                onCheckedChange = { viewModel.setDarkMode(it) }
+            )
+        }
     }
 }
 
