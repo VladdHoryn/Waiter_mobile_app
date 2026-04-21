@@ -25,19 +25,23 @@ class OrderDetailViewModel(
         val dao = AppDatabase.getDatabase(application).orderDao()
         repository = AppRepository(dao)
 
-        observeOrder()
+        loadOrderFromApi()
     }
 
-    private fun observeOrder() {
+    private fun loadOrderFromApi() {
         viewModelScope.launch {
-            repository.getOrderById(orderId)
-                .collect { order ->
-                    _state.value = if (order != null) {
-                        OrderDetailState.Success(order)
-                    } else {
-                        OrderDetailState.Error("Замовлення не знайдено")
-                    }
-                }
+            try {
+                _state.value = OrderDetailState.Loading
+
+                val order = repository.getOrderByIdFromApi(orderId)
+
+                _state.value = OrderDetailState.Success(order)
+
+            } catch (e: Exception) {
+                _state.value = OrderDetailState.Error(
+                    e.message ?: "Помилка завантаження"
+                )
+            }
         }
     }
 }

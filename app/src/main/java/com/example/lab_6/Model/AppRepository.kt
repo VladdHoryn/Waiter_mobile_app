@@ -28,21 +28,19 @@ class AppRepository(private val dao: OrderDao) {
 
     private val api = RetrofitClient.api
 
-    val orders: Flow<List<OrderEntity>> = dao.getAllOrders()
+    suspend fun getAllOrdersFromApi(): List<OrderEntity> {
+        return api.getAllOrders().map { it.toEntity() }
+    }
 
-    fun getOrderById(id: Int): Flow<OrderEntity?> {
-        return dao.getOrderById(id)
+    suspend fun getOrderByIdFromApi(id: Int): OrderEntity {
+        return api.getOrderById(id).toEntity()
     }
 
     suspend fun insert(order: OrderEntity) {
-        dao.insert(order)
-
         api.createOrder(order.toDto())
     }
 
     suspend fun delete(order: OrderEntity) {
-        dao.delete(order)
-
         api.deleteOrder(order.id)
     }
 

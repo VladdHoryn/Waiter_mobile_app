@@ -21,6 +21,7 @@ class OrdersViewModel(
 
     private val repository: AppRepository
 
+    private val _orders = MutableStateFlow<List<OrderEntity>>(emptyList())
     private val _filter = MutableStateFlow("Всі")
 
     val isLoading = MutableStateFlow(true)
@@ -31,12 +32,9 @@ class OrdersViewModel(
         val dao = AppDatabase.getDatabase(application).orderDao()
         repository = AppRepository(dao)
 
-        orders = combine(
-            repository.orders,
-            _filter
-        ) { list, filter ->
-            isLoading.value = false
+        loadOrdersFromApi()
 
+        orders = combine(_orders, _filter) { list, filter ->
             when (filter) {
                 "Активне" -> list.filter { it.status == "Активне" }
                 "Готове" -> list.filter { it.status == "Готове" }
@@ -49,20 +47,39 @@ class OrdersViewModel(
         )
     }
 
+    private fun loadOrdersFromApi() {
+        viewModelScope.launch {
+            try {
+                isLoading.value = true
+                val data = repository.getAllOrdersFromApi()
+                _orders.value = data
+            } catch (e: Exception) {
+                e.printStackTrace()
+            } finally {
+                isLoading.value = false
+            }
+        }
+    }
+
     fun setFilter(status: String) {
         _filter.value = status
     }
 
-    // 🔥 Додатково (для тесту / UI)
+    fun refresh() {
+        loadOrdersFromApi()
+    }
+
     fun addOrder(order: OrderEntity) {
         viewModelScope.launch {
             repository.insert(order)
+            refresh()
         }
     }
 
     fun deleteOrder(order: OrderEntity) {
         viewModelScope.launch {
             repository.delete(order)
+            refresh()
         }
     }
 }
