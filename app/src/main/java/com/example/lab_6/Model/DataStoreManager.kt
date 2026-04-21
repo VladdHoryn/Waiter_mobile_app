@@ -20,7 +20,7 @@ class DataStoreManager(private val context: Context) {
         .map { it[PreferencesKeys.USER_NAME] ?: "" }
 
     val sortModeFlow: Flow<String> = context.dataStore.data
-        .map { it[PreferencesKeys.SORT_MODE] ?: "Всі" }
+        .map { it[PreferencesKeys.SORT_MODE] ?: "All" }
 
     val darkModeFlow: Flow<Boolean> = context.dataStore.data
         .map { it[PreferencesKeys.DARK_MODE] ?: false }

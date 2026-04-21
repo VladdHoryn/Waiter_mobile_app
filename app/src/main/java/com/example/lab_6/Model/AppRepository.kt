@@ -88,11 +88,11 @@ abstract class AppDatabase : RoomDatabase() {
 
         private suspend fun prepopulate(dao: OrderDao) {
             val initialData = listOf(
-                OrderEntity(tableNumber = 1, dishName = "Борщ", status = "Активне"),
-                OrderEntity(tableNumber = 2, dishName = "Піца", status = "Готове"),
-                OrderEntity(tableNumber = 3, dishName = "Суші", status = "Активне"),
-                OrderEntity(tableNumber = 4, dishName = "Паста", status = "Готове"),
-                OrderEntity(tableNumber = 5, dishName = "Салат", status = "Активне")
+                OrderEntity(tableNumber = 1, dishName = "Борщ", status = "Active"),
+                OrderEntity(tableNumber = 2, dishName = "Піца", status = "Done"),
+                OrderEntity(tableNumber = 3, dishName = "Суші", status = "Active"),
+                OrderEntity(tableNumber = 4, dishName = "Паста", status = "Done"),
+                OrderEntity(tableNumber = 5, dishName = "Салат", status = "Active")
             )
 
             if (dao.count() == 0) {

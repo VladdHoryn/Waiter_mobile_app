@@ -15,7 +15,7 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), "")
 
     val sortMode: StateFlow<String> = ds.sortModeFlow
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), "Всі")
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), "All")
 
     val darkMode: StateFlow<Boolean> = ds.darkModeFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), false)

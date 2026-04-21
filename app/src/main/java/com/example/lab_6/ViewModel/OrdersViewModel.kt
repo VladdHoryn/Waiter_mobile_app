@@ -38,8 +38,8 @@ class OrdersViewModel(
 
         orders = combine(_orders, _filter) { list, filter ->
             when (filter) {
-                "Активне" -> list.filter { it.status == "Активне" }
-                "Готове" -> list.filter { it.status == "Готове" }
+                "Active" -> list.filter { it.status == "Active" }
+                "Done" -> list.filter { it.status == "Done" }
                 else -> list
             }
         }.stateIn(

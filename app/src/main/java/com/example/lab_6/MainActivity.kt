@@ -237,8 +237,8 @@ fun ScreenContainer(
 @Composable
 fun StatusChip(status: String) {
     val color = when (status) {
-        "Активне" -> MaterialTheme.colorScheme.primary
-        "Готове" -> MaterialTheme.colorScheme.tertiary
+        "Active" -> MaterialTheme.colorScheme.primary
+        "Done" -> MaterialTheme.colorScheme.tertiary
         else -> MaterialTheme.colorScheme.secondary
     }
 
@@ -335,7 +335,7 @@ fun ListTab(
 
     Column {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-            listOf("Всі", "Активне", "Готове").forEach { mode ->
+            listOf("All", "Active", "Done").forEach { mode ->
                 AssistChip(
                     onClick = {
                         settingsViewModel.setSortMode(mode)
@@ -492,7 +492,7 @@ fun ProfileTab(
         // СОРТУВАННЯ
         Text("Фільтр за замовчуванням")
         Row {
-            listOf("Всі", "Активне", "Готове").forEach {
+            listOf("All", "Active", "Done").forEach {
                 AssistChip(
                     onClick = { viewModel.setSortMode(it) },
                     label = { Text(it) }
@@ -520,7 +520,7 @@ fun AddOrderScreen(
 ) {
     var table by remember { mutableStateOf("") }
     var dish by remember { mutableStateOf("") }
-    var status by remember { mutableStateOf("Активне") }
+    var status by remember { mutableStateOf("Active") }
 
     val isProcessing by viewModel.isProcessing.collectAsStateWithLifecycle()
 
