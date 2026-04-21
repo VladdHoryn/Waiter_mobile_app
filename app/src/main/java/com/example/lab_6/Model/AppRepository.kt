@@ -7,6 +7,9 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.example.lab_6.Network.RetrofitClient
+import com.example.lab_6.Network.mapper.toDto
+import com.example.lab_6.Network.mapper.toEntity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -23,6 +26,8 @@ data class OrderEntity(
 
 class AppRepository(private val dao: OrderDao) {
 
+    private val api = RetrofitClient.api
+
     val orders: Flow<List<OrderEntity>> = dao.getAllOrders()
 
     fun getOrderById(id: Int): Flow<OrderEntity?> {
@@ -31,10 +36,21 @@ class AppRepository(private val dao: OrderDao) {
 
     suspend fun insert(order: OrderEntity) {
         dao.insert(order)
+
+        api.createOrder(order.toDto())
     }
 
     suspend fun delete(order: OrderEntity) {
         dao.delete(order)
+
+        api.deleteOrder(order.id)
+    }
+
+    suspend fun fetchOrdersFromApi() {
+        val remoteOrders = api.getAllOrders()
+        val entities = remoteOrders.map { it.toEntity() }
+
+        dao.insertAll(entities)
     }
 }
 
