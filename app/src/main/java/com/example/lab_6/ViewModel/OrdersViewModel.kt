@@ -24,6 +24,8 @@ class OrdersViewModel(
     private val _orders = MutableStateFlow<List<OrderEntity>>(emptyList())
     private val _filter = MutableStateFlow("Всі")
 
+    val isProcessing = MutableStateFlow(false)
+
     val isLoading = MutableStateFlow(true)
 
     val orders: StateFlow<List<OrderEntity>>
@@ -71,15 +73,25 @@ class OrdersViewModel(
 
     fun addOrder(order: OrderEntity) {
         viewModelScope.launch {
-            repository.insert(order)
-            refresh()
+            try {
+                isProcessing.value = true
+                repository.insert(order)
+                refresh()
+            } finally {
+                isProcessing.value = false
+            }
         }
     }
 
     fun deleteOrder(order: OrderEntity) {
         viewModelScope.launch {
-            repository.delete(order)
-            refresh()
+            try {
+                isProcessing.value = true
+                repository.delete(order)
+                refresh()
+            } finally {
+                isProcessing.value = false
+            }
         }
     }
 }

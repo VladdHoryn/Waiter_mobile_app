@@ -37,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.TextFieldValue
+import com.example.lab_6.Model.OrderEntity
 
 
 class MainActivity : ComponentActivity() {
@@ -114,6 +115,9 @@ fun App(
             MainScaffold(navController, isDarkTheme, onToggleTheme) {
                 DetailScreen(backStackEntry.arguments?.getInt("id") ?: 0)
             }
+        }
+        composable("add") {
+            AddOrderScreen(navController)
         }
     }
 }
@@ -270,6 +274,10 @@ fun TopBar(
             Text(title, style = MaterialTheme.typography.titleLarge)
         },
         actions = {
+            IconButton(onClick = { navController.navigate("add") }) {
+                Icon(Icons.Default.Menu, contentDescription = "Add")
+            }
+
             IconButton(onClick = onToggleTheme) {
                 Icon(
                     imageVector = if (isDarkTheme)
@@ -352,23 +360,36 @@ fun ListTab(
         } else {
             LazyColumn {
                 items(orders) { order ->
+                    val isProcessing by viewModel.isProcessing.collectAsStateWithLifecycle()
+
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(4.dp)
-                            .clickable { onItemClick(order.id) },
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainer
-                        )
+                            .padding(4.dp),
                     ) {
-                        Column(Modifier.padding(16.dp)) {
-                            Text(
-                                "Стіл ${order.tableNumber}",
-                                style = MaterialTheme.typography.titleMedium
-                            )
-                            Text(order.dishName, style = MaterialTheme.typography.bodyMedium)
-                            Spacer(Modifier.height(8.dp))
-                            StatusChip(order.status)
+                        Row(
+                            Modifier
+                                .padding(16.dp)
+                                .fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clickable { onItemClick(order.id) }
+                            ) {
+                                Text("Стіл ${order.tableNumber}")
+                                Text(order.dishName)
+                                StatusChip(order.status)
+                            }
+
+                            IconButton(
+                                onClick = { viewModel.deleteOrder(order) },
+                                enabled = !isProcessing
+                            ) {
+                                Icon(Icons.Default.Clear, contentDescription = "Delete")
+                            }
                         }
                     }
                 }
@@ -488,6 +509,53 @@ fun ProfileTab(
                 checked = darkMode,
                 onCheckedChange = { viewModel.setDarkMode(it) }
             )
+        }
+    }
+}
+
+@Composable
+fun AddOrderScreen(
+    navController: NavHostController,
+    viewModel: OrdersViewModel = viewModel()
+) {
+    var table by remember { mutableStateOf("") }
+    var dish by remember { mutableStateOf("") }
+    var status by remember { mutableStateOf("Активне") }
+
+    val isProcessing by viewModel.isProcessing.collectAsStateWithLifecycle()
+
+    Column(Modifier.padding(16.dp)) {
+
+        Text("Нове замовлення", style = MaterialTheme.typography.headlineSmall)
+
+        OutlinedTextField(
+            value = table,
+            onValueChange = { table = it },
+            label = { Text("Номер столу") }
+        )
+
+        OutlinedTextField(
+            value = dish,
+            onValueChange = { dish = it },
+            label = { Text("Страва") }
+        )
+
+        Spacer(Modifier.height(8.dp))
+
+        Button(
+            onClick = {
+                viewModel.addOrder(
+                    OrderEntity(
+                        tableNumber = table.toIntOrNull() ?: 0,
+                        dishName = dish,
+                        status = status
+                    )
+                )
+                navController.popBackStack()
+            },
+            enabled = !isProcessing
+        ) {
+            Text("Зберегти")
         }
     }
 }
