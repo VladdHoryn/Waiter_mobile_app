@@ -70,10 +70,10 @@ fun App(
     val vm: SettingsViewModel = viewModel()
     val userName by vm.userName.collectAsStateWithLifecycle()
 
-//    val startDestination = if (userName.isEmpty()) "onboarding" else "list"
+    val startDestination = if (userName.isEmpty()) "onboarding" else "list"
     NavHost(
         navController = navController,
-        startDestination = "onboarding"
+        startDestination = startDestination
     ) {
 
         // ONBOARDING
