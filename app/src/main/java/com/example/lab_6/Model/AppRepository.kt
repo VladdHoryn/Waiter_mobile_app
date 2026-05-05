@@ -47,6 +47,9 @@ class AppRepository(private val dao: OrderDao) {
         api.deleteOrder(order.id)
     }
 
+    suspend fun update(order: OrderEntity){
+    }
+
     suspend fun fetchOrdersFromApi() {
         val remoteOrders = api.getAllOrders()
         val entities = remoteOrders.map { it.toEntity() }

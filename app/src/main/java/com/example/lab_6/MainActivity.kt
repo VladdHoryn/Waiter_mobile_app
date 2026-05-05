@@ -59,6 +59,22 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.text.KeyboardActions
 import kotlinx.coroutines.launch
+import androidx.compose.animation.*
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.ui.draw.rotate
+import kotlinx.coroutines.delay
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.rememberSwipeToDismissBoxState
+import androidx.compose.material3.SwipeToDismissBoxValue
+//import androidx.compose.material3.DismissDirection
+import androidx.compose.foundation.background
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
+import androidx.compose.animation.AnimatedVisibility
 
 
 class MainActivity : ComponentActivity() {
@@ -144,8 +160,13 @@ fun App(
             "details/{id}",
             arguments = listOf(navArgument("id") { type = NavType.IntType })
         ) { backStackEntry ->
+            val id = backStackEntry.arguments?.getInt("id") ?: 0
+
             MainScaffold(navController, isDarkTheme, onToggleTheme) {
-                DetailScreen(backStackEntry.arguments?.getInt("id") ?: 0)
+                DetailScreen(
+                    orderId = id,
+                    onBack = { navController.popBackStack() }
+                )
             }
         }
         composable("add") {
@@ -357,6 +378,8 @@ fun ListTab(
     settingsViewModel: SettingsViewModel = viewModel(),
     onItemClick: (Int) -> Unit
 ) {
+
+    val scope = rememberCoroutineScope()
     val orders by viewModel.orders.collectAsStateWithLifecycle()
     val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
     val isProcessing by viewModel.isProcessing.collectAsStateWithLifecycle()
@@ -365,8 +388,23 @@ fun ListTab(
 
     var selectedId by remember { mutableStateOf<Int?>(null) }
 
+    val visibleIds = remember { mutableStateMapOf<Int, Boolean>() }
+
+    val pullState = rememberPullToRefreshState()
+
+    var longPressedOrder by remember { mutableStateOf<OrderEntity?>(null) }
+
     LaunchedEffect(sortMode) {
+        visibleIds.clear()
         viewModel.setFilter(sortMode)
+    }
+
+    LaunchedEffect(orders) {
+        orders.forEach {
+            if (visibleIds[it.id] == null) {
+                visibleIds[it.id] = true
+            }
+        }
     }
 
     Column {
@@ -402,45 +440,111 @@ fun ListTab(
                 Row(Modifier.fillMaxSize()) {
 
                     // 📋 LEFT — список
-                    LazyColumn(
+                    PullToRefreshBox(
+                        isRefreshing = isLoading,
+                        onRefresh = { if (!isLoading) viewModel.refresh() },
+                        state = pullState,
                         modifier = Modifier.weight(1f)
                     ) {
-                        items(orders) { order ->
+                    LazyColumn {
+                        items(
+                            items = orders,
+                            key = { it.id } // 👈 важливо для анімації
+                        ) { order ->
 
-                            Card(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(4.dp),
+                            val visible = visibleIds[order.id] == true
+
+                            androidx.compose.animation.AnimatedVisibility(
+                                visible = visible,
+                                enter = fadeIn(tween(300)) +
+                                        expandVertically(tween(300)) +
+                                        slideInVertically { it / 2 },
+
+                                exit = fadeOut(tween(500)) +
+                                        shrinkVertically(tween(500)) +
+                                        slideOutVertically { it / 2 }
                             ) {
-                                Row(
-                                    Modifier
-                                        .padding(16.dp)
-                                        .fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween
+
+                                val dismissState = rememberSwipeToDismissBoxState(
+                                    confirmValueChange = { value ->
+                                        if (value == SwipeToDismissBoxValue.EndToStart) {
+
+                                            visibleIds[order.id] = false
+
+                                            scope.launch {
+                                                delay(500) // анімація зникнення
+                                                viewModel.deleteOrder(order)
+                                                visibleIds.remove(order.id)
+                                            }
+
+                                            true
+                                        } else false
+                                    }
+                                )
+
+                                SwipeToDismissBox(
+                                    state = dismissState,
+                                    enableDismissFromStartToEnd = false,
+                                    backgroundContent = {
+
+                                        val color = MaterialTheme.colorScheme.errorContainer
+
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxSize()
+                                                .background(color)
+                                                .padding(horizontal = 20.dp),
+                                            contentAlignment = Alignment.CenterEnd
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.Clear,
+                                                contentDescription = "Delete",
+                                                tint = MaterialTheme.colorScheme.onErrorContainer
+                                            )
+                                        }
+                                    }
                                 ) {
 
-                                    Column(
+                                    Card(
                                         modifier = Modifier
-                                            .weight(1f)
-                                            .clickable {
-                                                selectedId = order.id
-                                            }
+                                            .fillMaxWidth()
+                                            .padding(4.dp),
                                     ) {
-                                        Text("Стіл ${order.tableNumber}")
-                                        Text(order.dishName)
-                                        StatusChip(order.status)
-                                    }
+                                        Row(
+                                            Modifier
+                                                .padding(16.dp)
+                                                .fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween
+                                        ) {
 
-                                    IconButton(
-                                        onClick = { viewModel.deleteOrder(order) },
-                                        enabled = !isProcessing
-                                    ) {
-                                        Icon(Icons.Default.Clear, "Delete")
+                                            Column(
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .pointerInput(Unit) {
+                                                        detectTapGestures(
+                                                            onTap = {
+                                                                if (windowSizeClass.widthSizeClass == WindowWidthSizeClass.Expanded) {
+                                                                    selectedId = order.id
+                                                                } else {
+                                                                    onItemClick(order.id)
+                                                                }
+                                                            },
+                                                            onLongPress = {
+                                                                longPressedOrder = order
+                                                            }
+                                                        )
+                                                    }
+                                            ) {
+                                                Text("Стіл ${order.tableNumber}")
+                                                Text(order.dishName)
+                                                StatusChip(order.status)
+                                            }
+                                        }
                                     }
                                 }
                             }
                         }
-                    }
+                    }}
 
                     // 📄 RIGHT — деталі
                     Box(
@@ -450,7 +554,10 @@ fun ListTab(
                         contentAlignment = Alignment.Center
                     ) {
                         selectedId?.let {
-                            DetailScreen(it)
+                            DetailScreen(
+                                orderId = it,
+                                onBack = { selectedId = null }
+                            )
                         } ?: Text("Оберіть замовлення")
                     }
                 }
@@ -458,43 +565,138 @@ fun ListTab(
             } else {
 
                 // 📱 PHONE (як було)
+                PullToRefreshBox(
+                    isRefreshing = isLoading,
+                    onRefresh = { if (!isLoading) viewModel.refresh() },
+                    state = pullState
+                ) {
                 LazyColumn {
-                    items(orders) { order ->
+                    items(
+                        items = orders,
+                        key = { it.id }
+                    ) { order ->
 
-                        Card(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(4.dp),
+                        val visible = visibleIds[order.id] == true
+
+                        androidx.compose.animation.AnimatedVisibility(
+                            visible = visible,
+                            enter = fadeIn(tween(300)) +
+                                    expandVertically(tween(300)) +
+                                    slideInVertically { it / 2 },
+
+                            exit = fadeOut(tween(500)) +
+                                    shrinkVertically(tween(500)) +
+                                    slideOutVertically { it / 2 }
                         ) {
-                            Row(
-                                Modifier
-                                    .padding(16.dp)
-                                    .fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween
+
+                            val dismissState = rememberSwipeToDismissBoxState(
+                                confirmValueChange = { value ->
+                                    if (value == SwipeToDismissBoxValue.EndToStart) {
+
+                                        visibleIds[order.id] = false
+
+                                        scope.launch {
+                                            delay(500) // анімація зникнення
+                                            viewModel.deleteOrder(order)
+                                            visibleIds.remove(order.id)
+                                        }
+
+                                        true
+                                    } else false
+                                }
+                            )
+
+                            SwipeToDismissBox(
+                                state = dismissState,
+                                enableDismissFromStartToEnd = false,
+                                backgroundContent = {
+
+                                    val color = MaterialTheme.colorScheme.errorContainer
+
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .background(color)
+                                            .padding(horizontal = 20.dp),
+                                        contentAlignment = Alignment.CenterEnd
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Clear,
+                                            contentDescription = "Delete",
+                                            tint = MaterialTheme.colorScheme.onErrorContainer
+                                        )
+                                    }
+                                }
                             ) {
 
-                                Column(
+                                Card(
                                     modifier = Modifier
-                                        .weight(1f)
-                                        .clickable { onItemClick(order.id) }
+                                        .fillMaxWidth()
+                                        .padding(4.dp),
                                 ) {
-                                    Text("Стіл ${order.tableNumber}")
-                                    Text(order.dishName)
-                                    StatusChip(order.status)
-                                }
+                                    Row(
+                                        Modifier
+                                            .padding(16.dp)
+                                            .fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
 
-                                IconButton(
-                                    onClick = { viewModel.deleteOrder(order) },
-                                    enabled = !isProcessing
-                                ) {
-                                    Icon(Icons.Default.Clear, contentDescription = "Delete")
+                                        Column(
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .pointerInput(Unit) {
+                                                    detectTapGestures(
+                                                        onTap = {
+                                                            if (windowSizeClass.widthSizeClass == WindowWidthSizeClass.Expanded) {
+                                                                selectedId = order.id
+                                                            } else {
+                                                                onItemClick(order.id)
+                                                            }
+                                                        },
+                                                        onLongPress = {
+                                                            longPressedOrder = order
+                                                        }
+                                                    )
+                                                }
+                                        ) {
+                                            Text("Стіл ${order.tableNumber}")
+                                            Text(order.dishName)
+                                            StatusChip(order.status)
+                                        }
+                                    }
                                 }
                             }
                         }
                     }
-                }
+                }}
             }
         }
+    }
+    longPressedOrder?.let { order ->
+
+        AlertDialog(
+            onDismissRequest = { longPressedOrder = null },
+            title = { Text("Дії з замовленням") },
+            text = { Text("Оберіть дію") },
+
+            confirmButton = {
+                TextButton(onClick = {
+                    viewModel.deleteOrder(order)
+                    longPressedOrder = null
+                }) {
+                    Text("Видалити")
+                }
+            },
+
+            dismissButton = {
+                TextButton(onClick = {
+                    viewModel.togglePriority(order)
+                    longPressedOrder = null
+                }) {
+                    Text("Змінити пріоритет")
+                }
+            }
+        )
     }
 }
 
@@ -539,8 +741,13 @@ fun GridTab(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DetailScreen(orderId: Int) {
+fun DetailScreen(
+    orderId: Int,
+    onBack: () -> Unit
+) {
+
     val context = LocalContext.current.applicationContext as Application
 
     val vm: OrderDetailViewModel = viewModel(
@@ -549,34 +756,142 @@ fun DetailScreen(orderId: Int) {
 
     val state by vm.state.collectAsStateWithLifecycle()
 
-    Box(Modifier.fillMaxSize(), Alignment.Center) {
-        when (state) {
-            is OrderDetailState.Loading -> CircularProgressIndicator()
+    var expanded by remember { mutableStateOf(false) }
 
-            is OrderDetailState.Success -> {
-                val order = (state as OrderDetailState.Success).order
+    val rotation by animateFloatAsState(
+        targetValue = if (expanded) 180f else 0f,
+        animationSpec = tween(300),
+        label = ""
+    )
 
-                Card(
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainer
-                    )
-                ) {
-                    Column(Modifier.padding(16.dp)) {
-                        Text(
-                            "Стіл ${order.tableNumber}",
-                            style = MaterialTheme.typography.headlineSmall
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Деталі замовлення") },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(
+                            imageVector = Icons.Default.ArrowBack,
+                            contentDescription = "Back"
                         )
-                        Text(order.dishName, style = MaterialTheme.typography.bodyLarge)
-                        Spacer(Modifier.height(12.dp))
-                        StatusChip(order.status)
                     }
                 }
-            }
-
-            is OrderDetailState.Error -> Text(
-                (state as OrderDetailState.Error).message,
-                color = MaterialTheme.colorScheme.error
             )
+        }
+    ) { padding ->
+
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding),
+            contentAlignment = Alignment.Center
+        ) {
+
+            when (state) {
+
+                is OrderDetailState.Loading -> {
+                    CircularProgressIndicator()
+                }
+
+                is OrderDetailState.Success -> {
+
+                    val order = (state as OrderDetailState.Success).order
+
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState())
+                    ) {
+
+                        // 🔥 HEADER
+                        Surface(
+                            tonalElevation = 4.dp,
+                            color = if (expanded)
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
+                            else
+                                MaterialTheme.colorScheme.surface,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { expanded = !expanded }
+                        ) {
+
+                            Row(
+                                Modifier.padding(16.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+
+                                Text(
+                                    "Замовлення №${order.id}",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    modifier = Modifier.weight(1f)
+                                )
+
+                                Icon(
+                                    imageVector = Icons.Default.KeyboardArrowDown,
+                                    contentDescription = null,
+                                    modifier = Modifier.rotate(rotation)
+                                )
+                            }
+                        }
+
+                        // 🔥 Анімований контент
+                        AnimatedVisibility(
+                            visible = expanded,
+                            enter = expandVertically(
+                                animationSpec = tween(300)
+                            ) + fadeIn(
+                                animationSpec = tween(300)
+                            ),
+                            exit = shrinkVertically(
+                                animationSpec = tween(300)
+                            ) + fadeOut(
+                                animationSpec = tween(300)
+                            )
+                        ) {
+
+                            Card(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(16.dp)
+                            ) {
+
+                                Column(Modifier.padding(16.dp)) {
+
+                                    Text("Стіл: ${order.tableNumber}")
+                                    Text("Страва: ${order.dishName}")
+
+                                    Spacer(Modifier.height(8.dp))
+
+                                    StatusChip(order.status)
+
+                                    Spacer(Modifier.height(8.dp))
+
+                                    // 🔥 ДОДАТКОВІ ПОЛЯ (вимога ЛР)
+                                    Text("Пріоритет: ${order.priority ?: "—"}")
+                                    Text("На виніс: ${if (order.isTakeaway == true) "Так" else "Ні"}")
+                                    Text("Код: ${order.orderCode ?: "—"}")
+
+                                    Spacer(Modifier.height(8.dp))
+
+                                    // бонус (виглядає крутіше)
+                                    Text(
+                                        text = "Додаткова інформація про замовлення",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                is OrderDetailState.Error -> {
+                    Text(
+                        (state as OrderDetailState.Error).message,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
         }
     }
 }

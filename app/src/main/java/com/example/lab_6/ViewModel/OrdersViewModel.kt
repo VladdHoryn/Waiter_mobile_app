@@ -69,6 +69,14 @@ class OrdersViewModel(
     }
 
     fun refresh() {
+        viewModelScope.launch {
+            isLoading.value = true
+
+            delay(1000)
+            loadOrdersFromApi()
+
+            isLoading.value = false
+        }
         loadOrdersFromApi()
     }
 
@@ -90,6 +98,24 @@ class OrdersViewModel(
                 isProcessing.value = true
                 repository.delete(order)
                 refresh()
+            } finally {
+                isProcessing.value = false
+            }
+        }
+    }
+
+    fun togglePriority(order: OrderEntity) {
+        viewModelScope.launch {
+            try {
+                isProcessing.value = true
+
+                val updated = order.copy(
+                    priority = if (order.priority == 5) 1 else 5
+                )
+
+                repository.update(updated)
+                refresh()
+
             } finally {
                 isProcessing.value = false
             }
