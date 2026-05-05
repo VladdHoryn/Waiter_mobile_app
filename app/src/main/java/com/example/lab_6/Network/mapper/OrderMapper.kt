@@ -8,7 +8,10 @@ fun OrderDto.toEntity(): OrderEntity {
         id = this.id ?: 0,
         tableNumber = this.tableNumber ?: 0,
         dishName = this.dishName ?: "",
-        status = this.status ?: "Active"
+        status = this.status ?: "Active",
+        isTakeaway = this.isTakeaway,
+        priority = this.priority,
+        orderCode = this.orderCode
     )
 }
 
@@ -17,6 +20,9 @@ fun OrderEntity.toDto(): OrderDto {
         id = null,
         tableNumber = this.tableNumber,
         dishName = this.dishName,
-        status = this.status
+        status = this.status,
+        isTakeaway = this.isTakeaway,
+        priority = this.priority,
+        orderCode = this.orderCode
     )
 }

@@ -13,6 +13,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Clear
@@ -33,26 +36,34 @@ import com.example.lab_6.Factory.OrderDetailViewModelFactory
 import com.example.lab_6.ViewModel.*
 import com.example.lab_6.ui.theme.Lab_6Theme
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.windowsizeclass.*
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.unit.DpSize
 import com.example.lab_6.Model.OrderEntity
 
 
 class MainActivity : ComponentActivity() {
+    @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         enableEdgeToEdge()
         setContent {
+            val windowSizeClass = calculateWindowSizeClass(this)
+
             val vm: SettingsViewModel = viewModel()
             val isDarkTheme by vm.darkMode.collectAsStateWithLifecycle()
 
             Lab_6Theme(darkTheme = isDarkTheme) {
                 App(
                     isDarkTheme = isDarkTheme,
-                    onToggleTheme = { vm.setDarkMode(!isDarkTheme) }
+                    onToggleTheme = { vm.setDarkMode(!isDarkTheme) },
+                    windowSizeClass = windowSizeClass
                 )
             }
         }
@@ -62,7 +73,8 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun App(
     isDarkTheme: Boolean,
-    onToggleTheme: () -> Unit
+    onToggleTheme: () -> Unit,
+    windowSizeClass: WindowSizeClass
 ) {
     val navController = rememberNavController()
 //    val userName = remember { mutableStateOf("") }
@@ -89,7 +101,10 @@ fun App(
         composable("list") {
             MainScaffold(navController, isDarkTheme, onToggleTheme) {
                 ScreenContainer("Список замовлень", "Переглядай всі замовлення") {
-                    ListTab { navController.navigate("details/$it") }
+                    ListTab(
+                        windowSizeClass = windowSizeClass,
+                        onItemClick = { navController.navigate("details/$it") }
+                    )
                 }
             }
         }
@@ -97,7 +112,10 @@ fun App(
         composable("grid") {
             MainScaffold(navController, isDarkTheme, onToggleTheme) {
                 ScreenContainer("Плитка", "Зручний перегляд у вигляді карточок") {
-                    GridTab { navController.navigate("details/$it") }
+                    GridTab(
+                        windowSizeClass = windowSizeClass,
+                        onItemClick = { navController.navigate("details/$it") }
+                    )
                 }
             }
         }
@@ -320,14 +338,18 @@ fun BottomBar(navController: NavHostController) {
 
 @Composable
 fun ListTab(
+    windowSizeClass: WindowSizeClass,
     viewModel: OrdersViewModel = viewModel(),
     settingsViewModel: SettingsViewModel = viewModel(),
     onItemClick: (Int) -> Unit
 ) {
     val orders by viewModel.orders.collectAsStateWithLifecycle()
     val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
+    val isProcessing by viewModel.isProcessing.collectAsStateWithLifecycle()
 
     val sortMode by settingsViewModel.sortMode.collectAsStateWithLifecycle()
+
+    var selectedId by remember { mutableStateOf<Int?>(null) }
 
     LaunchedEffect(sortMode) {
         viewModel.setFilter(sortMode)
@@ -358,37 +380,101 @@ fun ListTab(
                 CircularProgressIndicator()
             }
         } else {
-            LazyColumn {
-                items(orders) { order ->
-                    val isProcessing by viewModel.isProcessing.collectAsStateWithLifecycle()
 
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(4.dp),
+            // 🔥 ГОЛОВНА РІЗНИЦЯ
+            if (windowSizeClass.widthSizeClass == WindowWidthSizeClass.Expanded) {
+
+                // 🧠 TABLET (two-pane)
+                Row(Modifier.fillMaxSize()) {
+
+                    // 📋 LEFT — список
+                    LazyColumn(
+                        modifier = Modifier.weight(1f)
                     ) {
-                        Row(
-                            Modifier
-                                .padding(16.dp)
-                                .fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
+                        items(orders) { order ->
 
-                            Column(
+                            Card(
                                 modifier = Modifier
-                                    .weight(1f)
-                                    .clickable { onItemClick(order.id) }
+                                    .fillMaxWidth()
+                                    .padding(4.dp),
                             ) {
-                                Text("Стіл ${order.tableNumber}")
-                                Text(order.dishName)
-                                StatusChip(order.status)
-                            }
+                                Row(
+                                    Modifier
+                                        .padding(16.dp)
+                                        .fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
 
-                            IconButton(
-                                onClick = { viewModel.deleteOrder(order) },
-                                enabled = !isProcessing
+                                    Column(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .clickable {
+                                                selectedId = order.id
+                                            }
+                                    ) {
+                                        Text("Стіл ${order.tableNumber}")
+                                        Text(order.dishName)
+                                        StatusChip(order.status)
+                                    }
+
+                                    IconButton(
+                                        onClick = { viewModel.deleteOrder(order) },
+                                        enabled = !isProcessing
+                                    ) {
+                                        Icon(Icons.Default.Clear, "Delete")
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // 📄 RIGHT — деталі
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        selectedId?.let {
+                            DetailScreen(it)
+                        } ?: Text("Оберіть замовлення")
+                    }
+                }
+
+            } else {
+
+                // 📱 PHONE (як було)
+                LazyColumn {
+                    items(orders) { order ->
+
+                        Card(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(4.dp),
+                        ) {
+                            Row(
+                                Modifier
+                                    .padding(16.dp)
+                                    .fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Icon(Icons.Default.Clear, contentDescription = "Delete")
+
+                                Column(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clickable { onItemClick(order.id) }
+                                ) {
+                                    Text("Стіл ${order.tableNumber}")
+                                    Text(order.dishName)
+                                    StatusChip(order.status)
+                                }
+
+                                IconButton(
+                                    onClick = { viewModel.deleteOrder(order) },
+                                    enabled = !isProcessing
+                                ) {
+                                    Icon(Icons.Default.Clear, contentDescription = "Delete")
+                                }
                             }
                         }
                     }
@@ -400,12 +486,20 @@ fun ListTab(
 
 @Composable
 fun GridTab(
+    windowSizeClass: WindowSizeClass,
     viewModel: OrdersViewModel = viewModel(),
     onItemClick: (Int) -> Unit
 ) {
     val orders by viewModel.orders.collectAsStateWithLifecycle()
 
-    LazyVerticalGrid(columns = GridCells.Fixed(2)) {
+    val columns = when (windowSizeClass.widthSizeClass) {
+        WindowWidthSizeClass.Compact -> 2
+        WindowWidthSizeClass.Medium -> 3
+        WindowWidthSizeClass.Expanded -> 4
+        else -> 2
+    }
+
+    LazyVerticalGrid(columns = GridCells.Fixed(columns)) {
         items(orders.size) { i ->
             val order = orders[i]
 
@@ -418,7 +512,10 @@ fun GridTab(
                 )
             ) {
                 Column(Modifier.padding(16.dp)) {
-                    Text("Стіл ${order.tableNumber}", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "Стіл ${order.tableNumber}",
+                        style = MaterialTheme.typography.titleMedium
+                    )
                     Text(order.dishName, style = MaterialTheme.typography.bodySmall)
                     Spacer(Modifier.height(8.dp))
                     StatusChip(order.status)
@@ -512,48 +609,194 @@ fun ProfileTab(
         }
     }
 }
-
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddOrderScreen(
     navController: NavHostController,
     viewModel: OrdersViewModel = viewModel()
 ) {
+
+    // 🔹 STATE
     var table by remember { mutableStateOf("") }
     var dish by remember { mutableStateOf("") }
-    var status by remember { mutableStateOf("Active") }
+    var status by remember { mutableStateOf("") } // ❗ без дефолту
+    var isTakeaway by remember { mutableStateOf(false) }
+    var priority by remember { mutableStateOf(1f) }
+    var orderCode by remember { mutableStateOf("") }
 
     val isProcessing by viewModel.isProcessing.collectAsStateWithLifecycle()
 
-    Column(Modifier.padding(16.dp)) {
+    // 🔹 FOCUS STATES
+    var tableTouched by remember { mutableStateOf(false) }
+    var dishTouched by remember { mutableStateOf(false) }
+    var statusTouched by remember { mutableStateOf(false) }
+    var codeTouched by remember { mutableStateOf(false) }
 
-        Text("Нове замовлення", style = MaterialTheme.typography.headlineSmall)
+    // 🔹 VALIDATION
+
+    val tableNumber = table.toIntOrNull()
+    val tableError = tableTouched && (tableNumber == null || tableNumber !in 1..20)
+
+    val dishError = dishTouched && (dish.length < 3)
+
+    val statusError = statusTouched && status.isEmpty()
+
+    val codeRegex = Regex("^ORDER-\\d{3}$")
+    val codeError = codeTouched && !codeRegex.matches(orderCode)
+
+    val isFormValid =
+        !tableError &&
+                !dishError &&
+                !statusError &&
+                !codeError &&
+                table.isNotBlank() &&
+                dish.isNotBlank() &&
+                status.isNotBlank() &&
+                orderCode.isNotBlank()
+
+    Column(
+        modifier = Modifier
+            .padding(16.dp)
+            .verticalScroll(rememberScrollState())
+    ) {
+
+        // 🔥 SECTION 1
+        Text("Основна інформація", style = MaterialTheme.typography.titleMedium)
 
         OutlinedTextField(
             value = table,
             onValueChange = { table = it },
-            label = { Text("Номер столу") }
+            label = { Text("Номер столу (1-20)") },
+            isError = tableError,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            modifier = Modifier
+                .fillMaxWidth()
+                .onFocusChanged { if (!it.isFocused) tableTouched = true }
         )
+
+        if (tableError) {
+            Text("Число від 1 до 20", color = MaterialTheme.colorScheme.error)
+        }
+
+        Spacer(Modifier.height(8.dp))
 
         OutlinedTextField(
             value = dish,
             onValueChange = { dish = it },
-            label = { Text("Страва") }
+            label = { Text("Страва (мін 3 символи)") },
+            isError = dishError,
+            modifier = Modifier
+                .fillMaxWidth()
+                .onFocusChanged { if (!it.isFocused) dishTouched = true }
         )
 
+        if (dishError) {
+            Text("Мінімум 3 символи", color = MaterialTheme.colorScheme.error)
+        }
+
         Spacer(Modifier.height(8.dp))
+
+        OutlinedTextField(
+            value = orderCode,
+            onValueChange = { orderCode = it },
+            label = { Text("Код (ORDER-123)") },
+            isError = codeError,
+            modifier = Modifier
+                .fillMaxWidth()
+                .onFocusChanged { if (!it.isFocused) codeTouched = true }
+        )
+
+        if (codeError) {
+            Text("Формат: ORDER-123", color = MaterialTheme.colorScheme.error)
+        }
+
+        Spacer(Modifier.height(16.dp))
+
+        // 🔥 SECTION 2
+        Text("Статус", style = MaterialTheme.typography.titleMedium)
+
+        var expanded by remember { mutableStateOf(false) }
+
+        ExposedDropdownMenuBox(
+            expanded = expanded,
+            onExpandedChange = {
+                expanded = it
+                statusTouched = true
+            }
+        ) {
+            OutlinedTextField(
+                value = status,
+                onValueChange = {},
+                readOnly = true,
+                label = { Text("Оберіть статус") },
+                isError = statusError,
+                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
+                modifier = Modifier.menuAnchor().fillMaxWidth()
+            )
+
+            ExposedDropdownMenu(
+                expanded = expanded,
+                onDismissRequest = { expanded = false }
+            ) {
+                listOf("Active", "Done").forEach {
+                    DropdownMenuItem(
+                        text = { Text(it) },
+                        onClick = {
+                            status = it
+                            expanded = false
+                        }
+                    )
+                }
+            }
+        }
+
+        if (statusError) {
+            Text("Оберіть значення", color = MaterialTheme.colorScheme.error)
+        }
+
+        Spacer(Modifier.height(16.dp))
+
+        // 🔥 SECTION 3
+        Text("Додатково", style = MaterialTheme.typography.titleMedium)
+
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("На виніс")
+            Spacer(Modifier.weight(1f))
+            Switch(
+                checked = isTakeaway,
+                onCheckedChange = { isTakeaway = it }
+            )
+        }
+
+        Spacer(Modifier.height(8.dp))
+
+        Text("Пріоритет: ${priority.toInt()}")
+
+        Slider(
+            value = priority,
+            onValueChange = { priority = it },
+            valueRange = 1f..5f,
+            steps = 3
+        )
+
+        Spacer(Modifier.height(24.dp))
 
         Button(
             onClick = {
                 viewModel.addOrder(
                     OrderEntity(
-                        tableNumber = table.toIntOrNull() ?: 0,
+                        tableNumber = tableNumber!!,
                         dishName = dish,
-                        status = status
+                        status = status,
+                        isTakeaway = isTakeaway,
+                        priority = priority.toInt(),
+                        orderCode = orderCode
                     )
                 )
                 navController.popBackStack()
             },
-            enabled = !isProcessing
+            enabled = isFormValid && !isProcessing,
+            modifier = Modifier.fillMaxWidth()
         ) {
             Text("Зберегти")
         }
@@ -561,29 +804,24 @@ fun AddOrderScreen(
 }
 
 /* ================= PREVIEWS ================= */
-
-@Preview(showBackground = true)
+@OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
+@Preview(showBackground = true, widthDp = 360)
 @Composable
-fun ListLightPreview() {
-    Lab_6Theme(false) { ListTab {} }
+fun PhonePreview() {
+    ListTab(
+        windowSizeClass = WindowSizeClass.calculateFromSize(DpSize(360.dp, 800.dp)),
+        onItemClick = {}
+    )
 }
 
-@Preview(uiMode = Configuration.UI_MODE_NIGHT_YES, showBackground = true)
+@OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
+@Preview(showBackground = true, widthDp = 840)
 @Composable
-fun ListDarkPreview() {
-    Lab_6Theme(true) { ListTab {} }
-}
-
-@Preview(showBackground = true)
-@Composable
-fun GridLightPreview() {
-    Lab_6Theme(false) { GridTab {} }
-}
-
-@Preview(uiMode = Configuration.UI_MODE_NIGHT_YES, showBackground = true)
-@Composable
-fun GridDarkPreview() {
-    Lab_6Theme(true) { GridTab {} }
+fun TabletPreview() {
+    ListTab(
+        windowSizeClass = WindowSizeClass.calculateFromSize(DpSize(840.dp, 800.dp)),
+        onItemClick = {}
+    )
 }
 
 @Preview(showBackground = true)

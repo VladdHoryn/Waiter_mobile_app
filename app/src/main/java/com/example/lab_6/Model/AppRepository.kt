@@ -12,7 +12,6 @@ import com.example.lab_6.Network.mapper.toDto
 import com.example.lab_6.Network.mapper.toEntity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 
 @Entity(tableName = "orders")
@@ -21,7 +20,10 @@ data class OrderEntity(
     val id: Int = 0,
     val tableNumber: Int,
     val dishName: String,
-    val status: String
+    val status: String,
+    val isTakeaway: Boolean?,
+    val priority: Int?,
+    val orderCode: String?
 )
 
 class AppRepository(private val dao: OrderDao) {
@@ -57,7 +59,7 @@ class AppRepository(private val dao: OrderDao) {
     }
 }
 
-@Database(entities = [OrderEntity::class], version = 1)
+@Database(entities = [OrderEntity::class], version = 3)
 abstract class AppDatabase : RoomDatabase() {
 
     abstract fun orderDao(): OrderDao
@@ -73,13 +75,14 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "orders_db"
                 )
+                    .fallbackToDestructiveMigration()
                     .addCallback(object : RoomDatabase.Callback() {
                         override fun onCreate(db: SupportSQLiteDatabase) {
                             super.onCreate(db)
 
                             CoroutineScope(Dispatchers.IO).launch {
                                 INSTANCE?.orderDao()?.let { dao ->
-                                    prepopulate(dao)
+//                                    prepopulate(dao)
                                 }
                             }
                         }
@@ -91,18 +94,18 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
-        private suspend fun prepopulate(dao: OrderDao) {
-            val initialData = listOf(
-                OrderEntity(tableNumber = 1, dishName = "Борщ", status = "Active"),
-                OrderEntity(tableNumber = 2, dishName = "Піца", status = "Done"),
-                OrderEntity(tableNumber = 3, dishName = "Суші", status = "Active"),
-                OrderEntity(tableNumber = 4, dishName = "Паста", status = "Done"),
-                OrderEntity(tableNumber = 5, dishName = "Салат", status = "Active")
-            )
-
-            if (dao.count() == 0) {
-                dao.insertAll(initialData)
-            }
-        }
+//        private suspend fun prepopulate(dao: OrderDao) {
+//            val initialData = listOf(
+//                OrderEntity(tableNumber = 1, dishName = "Борщ", status = "Active"),
+//                OrderEntity(tableNumber = 2, dishName = "Піца", status = "Done"),
+//                OrderEntity(tableNumber = 3, dishName = "Суші", status = "Active"),
+//                OrderEntity(tableNumber = 4, dishName = "Паста", status = "Done"),
+//                OrderEntity(tableNumber = 5, dishName = "Салат", status = "Active")
+//            )
+//
+//            if (dao.count() == 0) {
+//                dao.insertAll(initialData)
+//            }
+//        }
     }
 }
