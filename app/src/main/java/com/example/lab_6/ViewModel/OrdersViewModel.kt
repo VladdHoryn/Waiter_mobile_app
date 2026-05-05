@@ -34,7 +34,8 @@ class OrdersViewModel(
         val dao = AppDatabase.getDatabase(application).orderDao()
         repository = AppRepository(dao)
 
-        loadOrdersFromApi()
+        if(repository.isEmpty())
+            loadOrdersFromApi()
 
         orders = combine(_orders, _filter) { list, filter ->
             when (filter) {

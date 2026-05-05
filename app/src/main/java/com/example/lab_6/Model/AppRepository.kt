@@ -27,7 +27,6 @@ data class OrderEntity(
 class AppRepository(private val dao: OrderDao) {
 
     private val api = RetrofitClient.api
-
     suspend fun getAllOrdersFromApi(): List<OrderEntity> {
         return api.getAllOrders().map { it.toEntity() }
     }
@@ -37,10 +36,12 @@ class AppRepository(private val dao: OrderDao) {
     }
 
     suspend fun insert(order: OrderEntity) {
+        dao.insert(order)
         api.createOrder(order.toDto())
     }
 
     suspend fun delete(order: OrderEntity) {
+        dao.delete(order)
         api.deleteOrder(order.id)
     }
 
@@ -49,6 +50,10 @@ class AppRepository(private val dao: OrderDao) {
         val entities = remoteOrders.map { it.toEntity() }
 
         dao.insertAll(entities)
+    }
+
+    fun isEmpty(): Boolean{
+        return true
     }
 }
 
