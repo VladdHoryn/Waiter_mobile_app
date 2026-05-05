@@ -8,11 +8,13 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -38,13 +40,25 @@ import com.example.lab_6.ui.theme.Lab_6Theme
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.windowsizeclass.*
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.DpSize
 import com.example.lab_6.Model.OrderEntity
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.text.KeyboardActions
+import kotlinx.coroutines.launch
 
 
 class MainActivity : ComponentActivity() {
@@ -135,7 +149,7 @@ fun App(
             }
         }
         composable("add") {
-            AddOrderScreen(navController)
+            AddOrderScreen(navController, windowSizeClass = windowSizeClass)
         }
     }
 }
@@ -609,10 +623,12 @@ fun ProfileTab(
         }
     }
 }
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddOrderScreen(
     navController: NavHostController,
+    windowSizeClass: WindowSizeClass,
     viewModel: OrdersViewModel = viewModel()
 ) {
 
@@ -623,6 +639,17 @@ fun AddOrderScreen(
     var isTakeaway by remember { mutableStateOf(false) }
     var priority by remember { mutableStateOf(1f) }
     var orderCode by remember { mutableStateOf("") }
+
+    val focusManager = LocalFocusManager.current
+    val scope = rememberCoroutineScope()
+
+    val tableFocus = remember { FocusRequester() }
+    val dishFocus = remember { FocusRequester() }
+    val codeFocus = remember { FocusRequester() }
+
+    val tableBring = remember { BringIntoViewRequester() }
+    val dishBring = remember { BringIntoViewRequester() }
+    val codeBring = remember { BringIntoViewRequester() }
 
     val isProcessing by viewModel.isProcessing.collectAsStateWithLifecycle()
 
@@ -644,6 +671,9 @@ fun AddOrderScreen(
     val codeRegex = Regex("^ORDER-\\d{3}$")
     val codeError = codeTouched && !codeRegex.matches(orderCode)
 
+    val isTablet =
+        windowSizeClass.widthSizeClass == WindowWidthSizeClass.Expanded
+
     val isFormValid =
         !tableError &&
                 !dishError &&
@@ -654,151 +684,206 @@ fun AddOrderScreen(
                 status.isNotBlank() &&
                 orderCode.isNotBlank()
 
-    Column(
-        modifier = Modifier
-            .padding(16.dp)
-            .verticalScroll(rememberScrollState())
+    Box(
+        modifier = Modifier.fillMaxSize()
     ) {
 
-        // 🔥 SECTION 1
-        Text("Основна інформація", style = MaterialTheme.typography.titleMedium)
-
-        OutlinedTextField(
-            value = table,
-            onValueChange = { table = it },
-            label = { Text("Номер столу (1-20)") },
-            isError = tableError,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .onFocusChanged { if (!it.isFocused) tableTouched = true }
-        )
-
-        if (tableError) {
-            Text("Число від 1 до 20", color = MaterialTheme.colorScheme.error)
-        }
-
-        Spacer(Modifier.height(8.dp))
-
-        OutlinedTextField(
-            value = dish,
-            onValueChange = { dish = it },
-            label = { Text("Страва (мін 3 символи)") },
-            isError = dishError,
-            modifier = Modifier
-                .fillMaxWidth()
-                .onFocusChanged { if (!it.isFocused) dishTouched = true }
-        )
-
-        if (dishError) {
-            Text("Мінімум 3 символи", color = MaterialTheme.colorScheme.error)
-        }
-
-        Spacer(Modifier.height(8.dp))
-
-        OutlinedTextField(
-            value = orderCode,
-            onValueChange = { orderCode = it },
-            label = { Text("Код (ORDER-123)") },
-            isError = codeError,
-            modifier = Modifier
-                .fillMaxWidth()
-                .onFocusChanged { if (!it.isFocused) codeTouched = true }
-        )
-
-        if (codeError) {
-            Text("Формат: ORDER-123", color = MaterialTheme.colorScheme.error)
-        }
-
-        Spacer(Modifier.height(16.dp))
-
-        // 🔥 SECTION 2
-        Text("Статус", style = MaterialTheme.typography.titleMedium)
-
-        var expanded by remember { mutableStateOf(false) }
-
-        ExposedDropdownMenuBox(
-            expanded = expanded,
-            onExpandedChange = {
-                expanded = it
-                statusTouched = true
-            }
+                .then(
+                    if (isTablet)
+                        Modifier
+                            .width(600.dp)
+                            .align(Alignment.TopCenter)
+                    else
+                        Modifier.fillMaxWidth()
+                )
+                .padding(16.dp)
+                .verticalScroll(rememberScrollState())
+                .imePadding()
+                .pointerInput(Unit) {
+                    detectTapGestures {
+                        focusManager.clearFocus()
+                    }
+                }
         ) {
+
+
+            // 🔥 SECTION 1
+            Text("Основна інформація", style = MaterialTheme.typography.titleMedium)
+
             OutlinedTextField(
-                value = status,
-                onValueChange = {},
-                readOnly = true,
-                label = { Text("Оберіть статус") },
-                isError = statusError,
-                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
-                modifier = Modifier.menuAnchor().fillMaxWidth()
+                value = table,
+                onValueChange = { table = it },
+                label = { Text("Номер столу (1-20)") },
+                isError = tableError,
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Number,
+                    imeAction = ImeAction.Next
+                ),
+                keyboardActions = KeyboardActions(
+                    onNext = { dishFocus.requestFocus() }
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .focusRequester(tableFocus)
+                    .bringIntoViewRequester(tableBring)
+                    .onFocusChanged {
+                        if (it.isFocused) scope.launch { tableBring.bringIntoView() }
+                        if (!it.isFocused) tableTouched = true
+                    }
             )
 
-            ExposedDropdownMenu(
+            if (tableError) {
+                Text("Число від 1 до 20", color = MaterialTheme.colorScheme.error)
+            }
+
+            Spacer(Modifier.height(8.dp))
+
+            OutlinedTextField(
+                value = dish,
+                onValueChange = { dish = it },
+                label = { Text("Страва") },
+                isError = dishError,
+                keyboardOptions = KeyboardOptions(
+                    imeAction = ImeAction.Next
+                ),
+                keyboardActions = KeyboardActions(
+                    onNext = { codeFocus.requestFocus() }
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .focusRequester(dishFocus)
+                    .bringIntoViewRequester(dishBring)
+                    .onFocusChanged {
+                        if (it.isFocused) scope.launch { dishBring.bringIntoView() }
+                        if (!it.isFocused) dishTouched = true
+                    }
+            )
+
+            if (dishError) {
+                Text("Мінімум 3 символи", color = MaterialTheme.colorScheme.error)
+            }
+
+            Spacer(Modifier.height(8.dp))
+
+            OutlinedTextField(
+                value = orderCode,
+                onValueChange = { orderCode = it },
+                label = { Text("Код (ORDER-123)") },
+                isError = codeError,
+                keyboardOptions = KeyboardOptions(
+                    imeAction = ImeAction.Done
+                ),
+                keyboardActions = KeyboardActions(
+                    onDone = { focusManager.clearFocus() }
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .focusRequester(codeFocus)
+                    .bringIntoViewRequester(codeBring)
+                    .onFocusChanged {
+                        if (it.isFocused) scope.launch { codeBring.bringIntoView() }
+                        if (!it.isFocused) codeTouched = true
+                    }
+            )
+
+            if (codeError) {
+                Text("Формат: ORDER-123", color = MaterialTheme.colorScheme.error)
+            }
+
+            Spacer(Modifier.height(16.dp))
+
+            // 🔥 SECTION 2
+            Text("Статус", style = MaterialTheme.typography.titleMedium)
+
+            var expanded by remember { mutableStateOf(false) }
+
+            ExposedDropdownMenuBox(
                 expanded = expanded,
-                onDismissRequest = { expanded = false }
+                onExpandedChange = {
+                    expanded = it
+                    statusTouched = true
+                }
             ) {
-                listOf("Active", "Done").forEach {
-                    DropdownMenuItem(
-                        text = { Text(it) },
-                        onClick = {
-                            status = it
-                            expanded = false
-                        }
-                    )
+                OutlinedTextField(
+                    value = status,
+                    onValueChange = {},
+                    readOnly = true,
+                    label = { Text("Оберіть статус") },
+                    isError = statusError,
+                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
+                    modifier = Modifier
+                        .menuAnchor()
+                        .fillMaxWidth()
+                )
+
+                ExposedDropdownMenu(
+                    expanded = expanded,
+                    onDismissRequest = { expanded = false }
+                ) {
+                    listOf("Active", "Done").forEach {
+                        DropdownMenuItem(
+                            text = { Text(it) },
+                            onClick = {
+                                status = it
+                                expanded = false
+                            }
+                        )
+                    }
                 }
             }
-        }
 
-        if (statusError) {
-            Text("Оберіть значення", color = MaterialTheme.colorScheme.error)
-        }
+            if (statusError) {
+                Text("Оберіть значення", color = MaterialTheme.colorScheme.error)
+            }
 
-        Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(16.dp))
 
-        // 🔥 SECTION 3
-        Text("Додатково", style = MaterialTheme.typography.titleMedium)
+            // 🔥 SECTION 3
+            Text("Додатково", style = MaterialTheme.typography.titleMedium)
 
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("На виніс")
-            Spacer(Modifier.weight(1f))
-            Switch(
-                checked = isTakeaway,
-                onCheckedChange = { isTakeaway = it }
-            )
-        }
-
-        Spacer(Modifier.height(8.dp))
-
-        Text("Пріоритет: ${priority.toInt()}")
-
-        Slider(
-            value = priority,
-            onValueChange = { priority = it },
-            valueRange = 1f..5f,
-            steps = 3
-        )
-
-        Spacer(Modifier.height(24.dp))
-
-        Button(
-            onClick = {
-                viewModel.addOrder(
-                    OrderEntity(
-                        tableNumber = tableNumber!!,
-                        dishName = dish,
-                        status = status,
-                        isTakeaway = isTakeaway,
-                        priority = priority.toInt(),
-                        orderCode = orderCode
-                    )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("На виніс")
+                Spacer(Modifier.weight(1f))
+                Switch(
+                    checked = isTakeaway,
+                    onCheckedChange = { isTakeaway = it }
                 )
-                navController.popBackStack()
-            },
-            enabled = isFormValid && !isProcessing,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text("Зберегти")
+            }
+
+            Spacer(Modifier.height(8.dp))
+
+            Text("Пріоритет: ${priority.toInt()}")
+
+            Slider(
+                value = priority,
+                onValueChange = { priority = it },
+                valueRange = 1f..5f,
+                steps = 3
+            )
+
+            Spacer(Modifier.height(24.dp))
+
+            Button(
+                onClick = {
+                    viewModel.addOrder(
+                        OrderEntity(
+                            tableNumber = tableNumber!!,
+                            dishName = dish,
+                            status = status,
+                            isTakeaway = isTakeaway,
+                            priority = priority.toInt(),
+                            orderCode = orderCode
+                        )
+                    )
+                    navController.popBackStack()
+                },
+                enabled = isFormValid && !isProcessing,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Зберегти")
+            }
         }
     }
 }
