@@ -152,7 +152,7 @@ fun App(
 
         composable("profile") {
             MainScaffold(navController, isDarkTheme, onToggleTheme) {
-                ProfileTab(vm)
+                ProfileTab(navController, vm)
             }
         }
 
@@ -171,6 +171,11 @@ fun App(
         }
         composable("add") {
             AddOrderScreen(navController, windowSizeClass = windowSizeClass)
+        }
+        composable("permissions") {
+            MainScaffold(navController, isDarkTheme, onToggleTheme) {
+                LocationPermissionScreen()
+            }
         }
     }
 }
@@ -891,6 +896,7 @@ fun DetailScreen(
 
 @Composable
 fun ProfileTab(
+    navController: NavHostController,
     viewModel: SettingsViewModel = viewModel()
 ) {
     val name by viewModel.userName.collectAsStateWithLifecycle()
@@ -926,6 +932,16 @@ fun ProfileTab(
                 checked = darkMode,
                 onCheckedChange = { viewModel.setDarkMode(it) }
             )
+        }
+
+        Spacer(Modifier.height(16.dp))
+
+        Button(
+            onClick = {
+                navController.navigate("permissions")
+            }
+        ) {
+            Text("Перевірити дозволи")
         }
     }
 }
@@ -1211,14 +1227,14 @@ fun TabletPreview() {
     )
 }
 
-@Preview(showBackground = true)
-@Composable
-fun ProfileLightPreview() {
-    Lab_6Theme(false) { ProfileTab() }
-}
-
-@Preview(uiMode = Configuration.UI_MODE_NIGHT_YES, showBackground = true)
-@Composable
-fun ProfileDarkPreview() {
-    Lab_6Theme(true) { ProfileTab() }
-}
+//@Preview(showBackground = true)
+//@Composable
+//fun ProfileLightPreview() {
+//    Lab_6Theme(false) { ProfileTab() }
+//}
+//
+//@Preview(uiMode = Configuration.UI_MODE_NIGHT_YES, showBackground = true)
+//@Composable
+//fun ProfileDarkPreview() {
+//    Lab_6Theme(true) { ProfileTab() }
+//}
