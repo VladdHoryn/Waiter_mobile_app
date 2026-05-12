@@ -432,14 +432,11 @@ fun ListTab(
                 CircularProgressIndicator()
             }
         } else {
-
-            // 🔥 ГОЛОВНА РІЗНИЦЯ
             if (windowSizeClass.widthSizeClass == WindowWidthSizeClass.Expanded) {
 
-                // 🧠 TABLET (two-pane)
                 Row(Modifier.fillMaxSize()) {
 
-                    // 📋 LEFT — список
+                    // список
                     PullToRefreshBox(
                         isRefreshing = isLoading,
                         onRefresh = { if (!isLoading) viewModel.refresh() },
@@ -449,7 +446,7 @@ fun ListTab(
                     LazyColumn {
                         items(
                             items = orders,
-                            key = { it.id } // 👈 важливо для анімації
+                            key = { it.id }
                         ) { order ->
 
                             val visible = visibleIds[order.id] == true
@@ -472,7 +469,7 @@ fun ListTab(
                                             visibleIds[order.id] = false
 
                                             scope.launch {
-                                                delay(500) // анімація зникнення
+                                                delay(500)
                                                 viewModel.deleteOrder(order)
                                                 visibleIds.remove(order.id)
                                             }
@@ -546,7 +543,7 @@ fun ListTab(
                         }
                     }}
 
-                    // 📄 RIGHT — деталі
+                    // деталі
                     Box(
                         modifier = Modifier
                             .weight(1f)
@@ -564,7 +561,7 @@ fun ListTab(
 
             } else {
 
-                // 📱 PHONE (як було)
+                // PHONE
                 PullToRefreshBox(
                     isRefreshing = isLoading,
                     onRefresh = { if (!isLoading) viewModel.refresh() },
@@ -596,7 +593,7 @@ fun ListTab(
                                         visibleIds[order.id] = false
 
                                         scope.launch {
-                                            delay(500) // анімація зникнення
+                                            delay(500)
                                             viewModel.deleteOrder(order)
                                             visibleIds.remove(order.id)
                                         }
@@ -803,7 +800,6 @@ fun DetailScreen(
                             .verticalScroll(rememberScrollState())
                     ) {
 
-                        // 🔥 HEADER
                         Surface(
                             tonalElevation = 4.dp,
                             color = if (expanded)
@@ -834,7 +830,6 @@ fun DetailScreen(
                             }
                         }
 
-                        // 🔥 Анімований контент
                         AnimatedVisibility(
                             visible = expanded,
                             enter = expandVertically(
@@ -866,14 +861,12 @@ fun DetailScreen(
 
                                     Spacer(Modifier.height(8.dp))
 
-                                    // 🔥 ДОДАТКОВІ ПОЛЯ (вимога ЛР)
                                     Text("Пріоритет: ${order.priority ?: "—"}")
                                     Text("На виніс: ${if (order.isTakeaway == true) "Так" else "Ні"}")
                                     Text("Код: ${order.orderCode ?: "—"}")
 
                                     Spacer(Modifier.height(8.dp))
 
-                                    // бонус (виглядає крутіше)
                                     Text(
                                         text = "Додаткова інформація про замовлення",
                                         style = MaterialTheme.typography.bodySmall,
@@ -915,7 +908,6 @@ fun ProfileTab(
         )
         Spacer(Modifier.height(16.dp))
 
-        // СОРТУВАННЯ
         Text("Фільтр за замовчуванням")
         Row {
             listOf("All", "Active", "Done").forEach {
@@ -928,7 +920,6 @@ fun ProfileTab(
 
         Spacer(Modifier.height(16.dp))
 
-        // ТЕМНА ТЕМА
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Темна тема")
             Switch(
@@ -947,7 +938,7 @@ fun AddOrderScreen(
     viewModel: OrdersViewModel = viewModel()
 ) {
 
-    // 🔹 STATE
+    //STATE
     var table by remember { mutableStateOf("") }
     var dish by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("") } // ❗ без дефолту
@@ -968,13 +959,13 @@ fun AddOrderScreen(
 
     val isProcessing by viewModel.isProcessing.collectAsStateWithLifecycle()
 
-    // 🔹 FOCUS STATES
+    //FOCUS STATES
     var tableTouched by remember { mutableStateOf(false) }
     var dishTouched by remember { mutableStateOf(false) }
     var statusTouched by remember { mutableStateOf(false) }
     var codeTouched by remember { mutableStateOf(false) }
 
-    // 🔹 VALIDATION
+    //VALIDATION
 
     val tableNumber = table.toIntOrNull()
     val tableError = tableTouched && (tableNumber == null || tableNumber !in 1..20)
@@ -1023,8 +1014,6 @@ fun AddOrderScreen(
                 }
         ) {
 
-
-            // 🔥 SECTION 1
             Text("Основна інформація", style = MaterialTheme.typography.titleMedium)
 
             OutlinedTextField(
@@ -1109,7 +1098,6 @@ fun AddOrderScreen(
 
             Spacer(Modifier.height(16.dp))
 
-            // 🔥 SECTION 2
             Text("Статус", style = MaterialTheme.typography.titleMedium)
 
             var expanded by remember { mutableStateOf(false) }
@@ -1155,7 +1143,6 @@ fun AddOrderScreen(
 
             Spacer(Modifier.height(16.dp))
 
-            // 🔥 SECTION 3
             Text("Додатково", style = MaterialTheme.typography.titleMedium)
 
             Row(verticalAlignment = Alignment.CenterVertically) {
