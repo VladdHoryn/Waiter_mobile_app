@@ -12,6 +12,7 @@ object PreferencesKeys {
     val USER_NAME = stringPreferencesKey("user_name")
     val SORT_MODE = stringPreferencesKey("sort_mode")
     val DARK_MODE = booleanPreferencesKey("dark_mode")
+    val PROFILE_IMAGE = stringPreferencesKey("profile_image")
 }
 
 class DataStoreManager(private val context: Context) {
@@ -24,6 +25,9 @@ class DataStoreManager(private val context: Context) {
 
     val darkModeFlow: Flow<Boolean> = context.dataStore.data
         .map { it[PreferencesKeys.DARK_MODE] ?: false }
+
+    val profileImageFlow: Flow<String> = context.dataStore.data
+        .map { it[PreferencesKeys.PROFILE_IMAGE] ?: "" }
 
     suspend fun saveUserName(name: String) {
         context.dataStore.edit {
@@ -40,6 +44,12 @@ class DataStoreManager(private val context: Context) {
     suspend fun saveDarkMode(enabled: Boolean) {
         context.dataStore.edit {
             it[PreferencesKeys.DARK_MODE] = enabled
+        }
+    }
+
+    suspend fun saveProfileImage(uri: String) {
+        context.dataStore.edit {
+            it[PreferencesKeys.PROFILE_IMAGE] = uri
         }
     }
 }

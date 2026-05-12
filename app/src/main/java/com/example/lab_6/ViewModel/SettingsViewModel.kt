@@ -20,6 +20,9 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     val darkMode: StateFlow<Boolean> = ds.darkModeFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), false)
 
+    val profileImage: StateFlow<String> = ds.profileImageFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), "")
+
     fun saveName(name: String) {
         viewModelScope.launch {
             ds.saveUserName(name)
@@ -35,6 +38,12 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     fun setDarkMode(enabled: Boolean) {
         viewModelScope.launch {
             ds.saveDarkMode(enabled)
+        }
+    }
+
+    fun saveProfileImage(uri: String) {
+        viewModelScope.launch {
+            ds.saveProfileImage(uri)
         }
     }
 }

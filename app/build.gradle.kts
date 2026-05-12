@@ -44,6 +44,7 @@ android {
 }
 
 dependencies {
+    implementation("io.coil-kt:coil-compose:2.6.0")
     // LOCATION
     implementation("com.google.android.gms:play-services-location:21.3.0")
 
