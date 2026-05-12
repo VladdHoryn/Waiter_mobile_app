@@ -44,6 +44,17 @@ android {
 }
 
 dependencies {
+    // LOCATION
+    implementation("com.google.android.gms:play-services-location:21.3.0")
+
+// CAMERA
+    implementation("androidx.camera:camera-core:1.4.1")
+    implementation("androidx.camera:camera-camera2:1.4.1")
+    implementation("androidx.camera:camera-lifecycle:1.4.1")
+    implementation("androidx.camera:camera-view:1.4.1")
+
+// PERMISSIONS
+    implementation("com.google.accompanist:accompanist-permissions:0.37.2")
     // Retrofit
     implementation("com.squareup.retrofit2:retrofit:2.9.0")
     implementation("com.squareup.retrofit2:converter-gson:2.9.0")
