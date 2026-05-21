@@ -63,7 +63,7 @@ fun AddOrderScreen(
     //STATE
     var table by remember { mutableStateOf("") }
     var dish by remember { mutableStateOf("") }
-    var status by remember { mutableStateOf("") } // ❗ без дефолту
+    var status by remember { mutableStateOf("") }
     var isTakeaway by remember { mutableStateOf(false) }
     var priority by remember { mutableStateOf(1f) }
     var orderCode by remember { mutableStateOf("") }

@@ -5,7 +5,7 @@ import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 
 object RetrofitClient {
-    private const val BASE_URL = "http://192.168.1.171:8081/"
+    private const val BASE_URL = "http://192.168.1.171:8081/" //insert your ip address
 
     val api: OrderApiService by lazy {
         Retrofit.Builder()

@@ -85,7 +85,6 @@ abstract class AppDatabase : RoomDatabase() {
 
                             CoroutineScope(Dispatchers.IO).launch {
                                 INSTANCE?.orderDao()?.let { dao ->
-//                                    prepopulate(dao)
                                 }
                             }
                         }
@@ -96,19 +95,5 @@ abstract class AppDatabase : RoomDatabase() {
                 instance
             }
         }
-
-//        private suspend fun prepopulate(dao: OrderDao) {
-//            val initialData = listOf(
-//                OrderEntity(tableNumber = 1, dishName = "Борщ", status = "Active"),
-//                OrderEntity(tableNumber = 2, dishName = "Піца", status = "Done"),
-//                OrderEntity(tableNumber = 3, dishName = "Суші", status = "Active"),
-//                OrderEntity(tableNumber = 4, dishName = "Паста", status = "Done"),
-//                OrderEntity(tableNumber = 5, dishName = "Салат", status = "Active")
-//            )
-//
-//            if (dao.count() == 0) {
-//                dao.insertAll(initialData)
-//            }
-//        }
     }
 }

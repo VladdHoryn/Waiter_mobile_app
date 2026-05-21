@@ -68,7 +68,6 @@ fun App(
     windowSizeClass: WindowSizeClass
 ) {
     val navController = rememberNavController()
-//    val userName = remember { mutableStateOf("") }
 
     val vm: SettingsViewModel = viewModel()
     val userName by vm.userName.collectAsStateWithLifecycle()
@@ -218,7 +217,6 @@ fun OnboardingScreen(navController: NavHostController, userName: String) {
 
 @Composable
 fun EnterNameScreen(navController: NavHostController, vm: SettingsViewModel) {
-//    val vm: SettingsViewModel = viewModel()
     var nameInput by remember { mutableStateOf(TextFieldValue("")) }
 
     Column(
@@ -502,15 +500,3 @@ fun TabletPreview() {
         onItemClick = {}
     )
 }
-
-//@Preview(showBackground = true)
-//@Composable
-//fun ProfileLightPreview() {
-//    Lab_6Theme(false) { ProfileTab() }
-//}
-//
-//@Preview(uiMode = Configuration.UI_MODE_NIGHT_YES, showBackground = true)
-//@Composable
-//fun ProfileDarkPreview() {
-//    Lab_6Theme(true) { ProfileTab() }
-//}

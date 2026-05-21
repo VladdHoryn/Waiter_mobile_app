@@ -233,7 +233,6 @@ fun ListTab(
                         }
                     }
 
-                    // деталі
                     Box(
                         modifier = Modifier
                             .weight(1f)
