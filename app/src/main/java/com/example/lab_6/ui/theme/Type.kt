@@ -10,8 +10,6 @@ import androidx.compose.ui.unit.sp
 import com.example.lab_6.R
 import java.nio.channels.spi.AsynchronousChannelProvider.provider
 
-// Set of Material typography styles to start with
-
 val provider = GoogleFont.Provider(
     providerAuthority = "com.google.android.gms.fonts",
     providerPackage = "com.google.android.gms",

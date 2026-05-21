@@ -15,10 +15,13 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), "")
 
     val sortMode: StateFlow<String> = ds.sortModeFlow
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), "Всі")
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), "All")
 
     val darkMode: StateFlow<Boolean> = ds.darkModeFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), false)
+
+    val profileImage: StateFlow<String> = ds.profileImageFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), "")
 
     fun saveName(name: String) {
         viewModelScope.launch {
@@ -35,6 +38,12 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     fun setDarkMode(enabled: Boolean) {
         viewModelScope.launch {
             ds.saveDarkMode(enabled)
+        }
+    }
+
+    fun saveProfileImage(uri: String) {
+        viewModelScope.launch {
+            ds.saveProfileImage(uri)
         }
     }
 }

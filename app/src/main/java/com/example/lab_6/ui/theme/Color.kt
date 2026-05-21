@@ -216,10 +216,3 @@ val surfaceContainerLowDarkHighContrast = Color(0xFF221E24)
 val surfaceContainerDarkHighContrast = Color(0xFF332F35)
 val surfaceContainerHighDarkHighContrast = Color(0xFF3E3A40)
 val surfaceContainerHighestDarkHighContrast = Color(0xFF4A454B)
-
-// ===== STATUS COLORS (предметна область) =====
-
-val StatusActive = Color(0xFF4CAF50)   // активне замовлення
-val StatusReady = Color(0xFF2196F3)    // готове
-val StatusPending = Color(0xFFFF9800)  // очікує
-val StatusError = Color(0xFFF44336)    // помилка
