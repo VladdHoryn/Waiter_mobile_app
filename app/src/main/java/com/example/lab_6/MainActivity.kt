@@ -1,23 +1,11 @@
 package com.example.lab_6
 
-import android.app.Application
-import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Clear
@@ -26,7 +14,6 @@ import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -34,51 +21,21 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.*
 import androidx.navigation.compose.*
-import com.example.lab_6.Factory.OrderDetailViewModelFactory
 import com.example.lab_6.ViewModel.*
 import com.example.lab_6.ui.theme.Lab_6Theme
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.windowsizeclass.*
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.DpSize
-import com.example.lab_6.Model.OrderEntity
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.relocation.bringIntoViewRequester
-import androidx.compose.foundation.text.KeyboardActions
-import kotlinx.coroutines.launch
-import androidx.compose.animation.*
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.ui.draw.rotate
-import kotlinx.coroutines.delay
-import androidx.compose.material3.SwipeToDismissBox
-import androidx.compose.material3.rememberSwipeToDismissBoxState
-import androidx.compose.material3.SwipeToDismissBoxValue
-//import androidx.compose.material3.DismissDirection
-import androidx.compose.foundation.background
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
-import androidx.compose.animation.AnimatedVisibility
+import android.Manifest
+import android.content.Intent
 import android.net.Uri
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import coil.compose.AsyncImage
+import androidx.compose.ui.platform.LocalContext
 
 
 class MainActivity : ComponentActivity() {
@@ -179,6 +136,16 @@ fun App(
         composable("permissions") {
             MainScaffold(navController, isDarkTheme, onToggleTheme) {
                 LocationPermissionScreen()
+            }
+        }
+        composable("location") {
+
+            MainScaffold(
+                navController,
+                isDarkTheme,
+                onToggleTheme
+            ) {
+                LocationScreen()
             }
         }
     }
@@ -360,7 +327,8 @@ fun BottomBar(navController: NavHostController) {
     val items = listOf(
         "list" to Icons.AutoMirrored.Filled.List,
         "grid" to Icons.Default.Menu,
-        "profile" to Icons.Default.Person
+        "profile" to Icons.Default.Person,
+        "location" to Icons.Default.Done
     )
 
     NavigationBar {
@@ -376,6 +344,140 @@ fun BottomBar(navController: NavHostController) {
                     }
                 }
             )
+        }
+    }
+}
+
+@Composable
+fun LocationScreen(
+    vm: LocationViewModel = viewModel()
+) {
+
+    val context = LocalContext.current
+
+    val state by vm.state.collectAsStateWithLifecycle()
+
+    var permissionGranted by remember {
+        mutableStateOf(vm.hasLocationPermission())
+    }
+
+    val launcher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+
+        permissionGranted = granted
+
+        if (granted) {
+            vm.loadLocation()
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        if (permissionGranted) {
+            vm.loadLocation()
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+
+        Text(
+            "Геолокація",
+            style = MaterialTheme.typography.headlineSmall
+        )
+
+        if (!permissionGranted) {
+
+            Text("Доступ до геолокації відхилено")
+
+            Button(
+                onClick = {
+
+                    launcher.launch(
+                        Manifest.permission.ACCESS_FINE_LOCATION
+                    )
+                }
+            ) {
+                Text("Надати доступ")
+            }
+
+            OutlinedButton(
+                onClick = {
+
+                    val intent = Intent(
+                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        Uri.fromParts(
+                            "package",
+                            context.packageName,
+                            null
+                        )
+                    )
+
+                    context.startActivity(intent)
+                }
+            ) {
+                Text("Перейти в налаштування")
+            }
+
+        } else {
+
+            if (state.isLoading) {
+
+                CircularProgressIndicator()
+
+            } else if (state.error != null) {
+
+                Text(
+                    state.error ?: "",
+                    color = MaterialTheme.colorScheme.error
+                )
+
+            } else {
+
+                Card(
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+
+                        Text("Latitude: ${state.latitude}")
+                        Text("Longitude: ${state.longitude}")
+
+                        Text(
+                            "Accuracy: ${
+                                state.accuracy?.toInt()
+                            } м"
+                        )
+
+                        Text(
+                            "Останнє оновлення: ${
+                                state.lastUpdate
+                            }"
+                        )
+
+                        Text(
+                            "Відстань до ресторану: ${
+                                state.distanceToRestaurant?.toInt()
+                            } м"
+                        )
+                    }
+                }
+
+                Button(
+                    onClick = {
+                        vm.loadLocation()
+                    }
+                ) {
+                    Text("Оновити локацію")
+                }
+            }
         }
     }
 }

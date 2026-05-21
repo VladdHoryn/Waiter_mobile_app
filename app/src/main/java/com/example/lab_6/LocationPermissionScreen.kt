@@ -41,7 +41,6 @@ fun LocationPermissionScreen() {
 
         when {
 
-            // ✅ ДОЗВІЛ НАДАНО
             allGranted -> {
 
                 Column(
@@ -61,7 +60,6 @@ fun LocationPermissionScreen() {
                 }
             }
 
-            // ❌ ВІДХИЛЕНО НАЗАВЖДИ
             permanentlyDenied -> {
 
                 Column(
@@ -98,7 +96,6 @@ fun LocationPermissionScreen() {
                 }
             }
 
-            // ⚠️ ПЕРШИЙ ЗАПИТ / ТИМЧАСОВЕ ВІДХИЛЕННЯ
             else -> {
 
                 Column(
