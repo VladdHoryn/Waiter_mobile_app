@@ -311,7 +311,7 @@ fun TopBar(
                         Icons.Default.Done
                     else
                         Icons.Default.Clear,
-                    contentDescription = "Toggle Theme"
+                    contentDescription = if (isDarkTheme) "Увімкнути світлу тему" else "Увімкнути темну тему"
                 )
             }
         }
@@ -323,16 +323,16 @@ fun BottomBar(navController: NavHostController) {
     val current = navController.currentBackStackEntryAsState().value?.destination?.route
 
     val items = listOf(
-        "list" to Icons.AutoMirrored.Filled.List,
-        "grid" to Icons.Default.Menu,
-        "profile" to Icons.Default.Person,
-        "location" to Icons.Default.Done
+        Triple("list", Icons.AutoMirrored.Filled.List, "Список замовлень"),
+        Triple("grid", Icons.Default.Menu, "Плитка"),
+        Triple("profile", Icons.Default.Person, "Профіль"),
+        Triple("location", Icons.Default.Done, "Геолокація")
     )
 
     NavigationBar {
         items.forEach { (route, icon) ->
             NavigationBarItem(
-                icon = { Icon(icon, null) },
+                icon = { Icon(icon, null)},
                 selected = current == route,
                 onClick = {
                     navController.navigate(route) {

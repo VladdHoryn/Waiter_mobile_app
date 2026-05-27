@@ -41,6 +41,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -118,7 +121,10 @@ fun DetailScreen(
                                 MaterialTheme.colorScheme.surface,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable { expanded = !expanded }
+                                .clickable(role = Role.Button) { expanded = !expanded }
+                                .semantics(mergeDescendants = true) {
+                                    stateDescription = if (expanded) "Розгорнуто" else "Згорнуто"
+                                }
                         ) {
 
                             Row(
