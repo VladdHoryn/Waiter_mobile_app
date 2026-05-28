@@ -40,7 +40,7 @@ class AddOrderFlowTest {
 
         composeTestRule.onNodeWithText("Основна інформація").assertIsDisplayed()
 
-        composeTestRule.onNodeWithText("Номер столу (1-20)").performTextInput("19")
+        composeTestRule.onNodeWithText("Номер столу (1-20)").performTextInput("18")
         composeTestRule.onNodeWithText("Страва").performTextInput("Pastaaaa Carbonara")
         composeTestRule.onNodeWithText("Код (ORDER-123)").performTextInput("ORDER-777")
 
@@ -71,13 +71,13 @@ class AddOrderFlowTest {
         Thread.sleep(5000)
 
         composeTestRule.waitUntil(timeoutMillis = 10000) {
-            composeTestRule.onAllNodesWithText("Стіл 19").fetchSemanticsNodes().isNotEmpty()
+            composeTestRule.onAllNodesWithText("Стіл 18").fetchSemanticsNodes().isNotEmpty()
         }
 
         composeTestRule.onNode(hasScrollToIndexAction())
-            .performScrollToNode(hasText("Стіл 19"))
+            .performScrollToNode(hasText("Стіл 18"))
 
-        composeTestRule.onNodeWithText("Стіл 19").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Стіл 18").assertIsDisplayed()
         composeTestRule.onNodeWithText("Pastaaaa Carbonara").assertIsDisplayed()
     }
 }
